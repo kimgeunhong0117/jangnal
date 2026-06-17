@@ -1,59 +1,72 @@
-import './globals.css';
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import { Providers } from './providers';
+import type { Metadata } from "next";
+import Script from "next/script";
+import type { ReactNode } from "react";
+import { HideOnHome } from "@/components/HideOnHome";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { getPublicEnv } from "@/lib/env";
+import "./globals.css";
 
-const inter = Inter({ subsets: ['latin'] });
+const publicEnv = getPublicEnv();
+
+function resolveMetadataBase(): URL {
+  const fallback = new URL("http://localhost:3000");
+
+  if (!publicEnv.siteUrl) {
+    return fallback;
+  }
+
+  try {
+    return new URL(publicEnv.siteUrl);
+  } catch {
+    return fallback;
+  }
+}
 
 export const metadata: Metadata = {
-  title: '장날 - 전국 전통시장 오일장 정보',
-  description: '전국 전통시장과 오일장의 장날 정보를 한눈에 확인하세요',
-  manifest: '/manifest.json',
-  themeColor: '#16975C',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-    userScalable: true,
+  metadataBase: resolveMetadataBase(),
+  title: {
+    default: "유튜브 요리 칼로리 분석기",
+    template: "%s | 유튜브 요리 칼로리 분석기"
   },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: '장날',
-  },
+  description: "유튜브 요리 영상에서 재료와 칼로리를 쉽게 확인하는 분석 서비스입니다.",
+  applicationName: "유튜브 요리 칼로리 분석기",
+  keywords: ["YouTube", "요리", "칼로리", "재료", "Next.js", "분석"]
 };
 
+function AdSenseScript() {
+  if (!publicEnv.ads.enabled || !publicEnv.ads.clientId) {
+    return null;
+  }
+
+  return (
+    <Script
+      async
+      strategy="afterInteractive"
+      crossOrigin="anonymous"
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(publicEnv.ads.clientId)}`}
+    />
+  );
+}
+
 export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+  children
+}: Readonly<{
+  children: ReactNode;
+}>) {
   return (
     <html lang="ko">
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/icon-192.png" />
-      </head>
-      <body className={inter.className}>
-        <Providers>{children}</Providers>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js').then(
-                    (registration) => {
-                      console.log('SW registered:', registration);
-                    },
-                    (error) => {
-                      console.log('SW registration failed:', error);
-                    }
-                  );
-                });
-              }
-            `,
-          }}
-        />
+      <body className="min-h-screen bg-hero-radial text-ink-900 antialiased">
+        <AdSenseScript />
+        <div className="min-h-screen">
+          <HideOnHome>
+            <SiteHeader />
+          </HideOnHome>
+          {children}
+          <HideOnHome>
+            <SiteFooter />
+          </HideOnHome>
+        </div>
       </body>
     </html>
   );
